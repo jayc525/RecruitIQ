@@ -1,0 +1,17 @@
+{
+  "name": "recruitiq",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "express": "4.22.3",
+    "react": "18.3.1",
+    "react-dom": "18.3.1",
+    "esbuild": "0.25.12",
+    "bcryptjs": "2.4.3",
+    "jsonwebtoken": "9.0.3"
+  }
+}

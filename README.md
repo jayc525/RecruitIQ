@@ -1,5 +1,26 @@
 # RecruitIQ
 
+## Where code belongs
+
+| Path | Responsibility |
+| --- | --- |
+| `server.js` | Load local settings and start the HTTP server and scheduler |
+| `frontend/` | React entry point, dashboard and components |
+| `public/` | HTML and CSS. The build generates app.js here. |
+| `backend/app.js` | Connect Express routes, storage and live updates |
+| `backend/routes/` | Handle authentication, interview, AI and CallKaro requests |
+| `backend/services/` | Prepare interviews, retrieve résumé passages and evaluate answers |
+| `backend/providers/` | CallKaro dialing and transcript conversion |
+| `backend/db/` | SQLite and PostgreSQL queries |
+| `backend/workers/` | Scheduled processing and BullMQ |
+| `shared/` | Browser-safe helpers shared with Node. Keep credentials out. |
+| `tests/` | Automated tests run by npm test |
+| `scripts/` | Manual checks for Docker, retrieval and Groq |
+
+To follow a new interview, start in `frontend/components/Intake.jsx`, then follow the POST request to `backend/routes/interviews.js`. The route retrieves evidence through `backend/services/resume.js` and calls `backend/services/interviews.js` to assemble and save the interview through `backend/db/storage.js`.
+
+Run commands from the project root. Use `npm run smoke` for the Docker simulation. On Windows, `npm run verify:rag` rebuilds and recreates the app container, tests the model cache and makes one Groq request with fictional data.
+
 JavaScript recruitment workspace with React, Express, résumé retrieval and interview review. Local prototype. Use fictional data while testing.
 
 ## Run on Windows
@@ -35,7 +56,7 @@ Set environment variables before starting Node. Never commit secrets. The defaul
 
     docker compose up --build
 
-Open http://127.0.0.1:4174 for the independent Docker workspace. This local configuration uses named volumes, local development credentials and no external provider secrets. Run node smoke.js to create a demo interview and verify scheduled completion. Stop with docker compose down. GitHub Actions runs the local suite and the container smoke check.
+Open http://127.0.0.1:4174 for the independent Docker workspace. This local configuration uses named volumes, local development credentials and no external provider secrets. Run node scripts/smoke.js to create a demo interview and verify scheduled completion. Stop with docker compose down. GitHub Actions runs the local suite and the container smoke check.
 
 ## CallKaro safety
 

@@ -1,5 +1,5 @@
 const tokens = text => new Set(text.toLowerCase().match(/[a-z0-9][a-z0-9+#.-]*/g)?.map(t => t.replace(/\.$/, '')).filter(t => t.length > 1 && !['and', 'for', 'with', 'the', 'from', 'using', 'role', 'experience'].includes(t)) || [])
-export { extract } from './extract.js'
+export { extract } from '../../shared/extract.js'
 export function passages(text) {
     return [...new Set(text.split(/[\n\r]+|(?<=\.)\s+/).map(s => s.trim()).filter(s => s.length > 12 && !/@|\d[\d ()+-]{8,}\d/.test(s)).flatMap(s => s.match(/.{1,350}/gu) || []))].slice(0, 80)
 }

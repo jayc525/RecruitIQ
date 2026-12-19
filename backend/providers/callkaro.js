@@ -1,4 +1,4 @@
-import {preview} from './callkaro.js'
+import {preview} from '../../shared/callkaro.js'
 
 export function enabled(org,env=process.env){
  return org!=='demo'&&org===env.CALLKARO_ORG&&env.CALLKARO_TEST_ENABLED==='1'&&

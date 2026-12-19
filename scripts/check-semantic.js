@@ -1,4 +1,4 @@
-import { semantic, retrieve, modelRuntime } from './resume.js'
+import { semantic, retrieve, modelRuntime } from '../backend/services/resume.js'
 import pg from 'pg'
 import { mkdir, access, constants } from 'node:fs/promises'
 

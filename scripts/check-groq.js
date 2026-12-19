@@ -1,4 +1,4 @@
-import {evaluation} from './result.js'
+import {evaluation} from '../backend/services/evaluation.js'
 
 if (!process.env.GROQ_API_KEY?.trim() || !process.env.GROQ_MODEL) {
   console.error('Groq settings missing. Save .env and recreate the app container.')

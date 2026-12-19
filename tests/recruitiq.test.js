@@ -4,7 +4,7 @@ import {renderToStaticMarkup} from 'react-dom/server'
 import {buildSync} from 'esbuild'
 import {createRequire} from 'node:module'
 test('renders loading, signed-out and dashboard states',()=>{
- const js=buildSync({entryPoints:['ui.jsx'],platform:'node',packages:'external',bundle:true,write:false,format:'cjs'}).outputFiles[0].text
+ const js=buildSync({entryPoints:['frontend/App.jsx'],platform:'node',packages:'external',bundle:true,write:false,format:'cjs'}).outputFiles[0].text
  const mod={exports:{}}
  new Function('module','require',js)(mod,createRequire(import.meta.url))
  const render=initialData=>renderToStaticMarkup(React.createElement(mod.exports.default,{initialData}))
@@ -14,10 +14,10 @@ test('renders loading, signed-out and dashboard states',()=>{
  assert.match(render({user:{email:'demo@hireflow.local',role:'admin',org:'demo'},items:[]}),/Voice interviews/)
 })
 import assert from 'node:assert/strict'
-import {create} from './server.js'
-import {extract,retrieve} from './resume.js'
-import {evaluation} from './result.js'
-import {storage} from './storage.js'
+import {create} from '../backend/app.js'
+import {extract,retrieve} from '../backend/services/resume.js'
+import {evaluation} from '../backend/services/evaluation.js'
+import {storage} from '../backend/db/storage.js'
 
 test('extracts skills and retrieves role-specific excerpts without contact lines',()=>{
  const resume='Sam Rivera\nsam@redis.example.org\nBuilt Redis caching for dispatch\nDesigned a mobile landing page'
@@ -32,6 +32,20 @@ test('AI observations require an actual quote from the answers',async()=>{
  assert.equal((await evaluation(c,stub('used Redis')))[0].quote,'used Redis')
  await assert.rejects(evaluation(c,stub('Kafka')),/Unsupported/)
 })
+test('a due interview starts and completes on separate scheduler ticks',async t=>{
+ const {db,tick}=await create(':memory:')
+ t.after(()=>db.close())
+ const id=db.prepare("SELECT id FROM interviews WHERE json_extract(data,'$.status')='Scheduled' LIMIT 1").get().id
+ const expire=()=>db.prepare("UPDATE interviews SET data=json_set(data,'$.at',0) WHERE id=?").run(id)
+ const current=()=>JSON.parse(db.prepare('SELECT data FROM interviews WHERE id=?').get(id).data)
+ expire()
+ await tick()
+ assert.equal(current().status,'Running')
+ expire()
+ await tick()
+ assert.equal(current().status,'Completed')
+ assert.equal(current().transcript.length,4)
+})
 test('stale queue jobs cannot overwrite a rescheduled interview',async t=>{
  const repo=await storage(':memory:')
  t.after(()=>repo.db.close())
@@ -42,7 +56,7 @@ test('stale queue jobs cannot overwrite a rescheduled interview',async t=>{
  assert.equal(await repo.update(original,{...original,status:'Running'}),0)
  assert.deepEqual(await repo.due(Date.now()),[])
 })
-import {preview,readCallEnded} from './callkaro.js'
+import {preview,readCallEnded} from '../shared/callkaro.js'
 test('offline CallKaro request and completion mapping',()=>{
  const {metadata}=preview({id:'abc',role:'Engineer',questions:['Explain caching']}).body
  assert.equal(metadata.question1,'Explain caching')
@@ -109,7 +123,7 @@ test('workspace boundaries, permissions and simulated interview lifecycle',async
 
 
 
-import {dial} from './phone.js'
+import {dial} from '../backend/providers/callkaro.js'
 test('outbound calls default off and only use a configured test destination',async()=>{
  const c={org:'one',status:'Ready',name:'Sam',id:'i',role:'QA',questions:['Testing?'],phone:'ignored'}
  const env={CALLKARO_ORG:'one',CALLKARO_TEST_ENABLED:'1',CALLKARO_AGENT_ID:'agent',CALLKARO_API_KEY:'dummy',CALLKARO_TEST_NUMBER:'+12025550100',CALLKARO_CREDIT_ONLY_CONFIRMED:'1'}
@@ -126,7 +140,7 @@ test('outbound calls default off and only use a configured test destination',asy
  assert.equal(sent,1)
 })
 
-import {checkRag} from './check-rag.js'
+import {checkRag} from '../scripts/check-rag.js'
 test('private interview retrieves evidence, sends job requirements and saves generated questions', async t=>{
  const old={key:process.env.GROQ_API_KEY,model:process.env.GROQ_MODEL}
  process.env.GROQ_API_KEY='test'

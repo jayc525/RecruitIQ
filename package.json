@@ -4,7 +4,9 @@
   "type": "module",
   "scripts": {
     "start": "node server.js",
-    "test": "node --test"
+    "test": "node --test",
+    "smoke": "node scripts/smoke.js",
+    "verify:rag": "powershell -NoProfile -File scripts/verify-rag.ps1"
   },
   "dependencies": {
     "express": "4.22.3",

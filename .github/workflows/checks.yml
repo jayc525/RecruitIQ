@@ -13,7 +13,6 @@ jobs:
       - run: npm install --no-audit --no-fund
       - run: npm test
       - run: docker compose up -d --build
-      - run: node smoke.js
+      - run: node scripts/smoke.js
       - if: always()
         run: docker compose down
-

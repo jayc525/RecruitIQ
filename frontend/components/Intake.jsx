@@ -1,5 +1,5 @@
 import React,{useState} from 'react'
-import {extract} from './extract.js'
+import {extract} from '../../shared/extract.js'
 export function Intake({demo}){
  const [text,setText]=useState(''),[name,setName]=useState(''),[skills,setSkills]=useState(''),[message,setMessage]=useState(''),[busy,setBusy]=useState(false)
  function fill(value){

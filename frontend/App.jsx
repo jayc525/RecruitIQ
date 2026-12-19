@@ -1,6 +1,6 @@
-import {Intake,ImportResult} from './Intake.jsx'
+import {Intake,ImportResult} from './components/Intake.jsx'
 import React,{useEffect,useState} from 'react'
-import {preview} from './callkaro.js'
+import {preview} from '../shared/callkaro.js'
 const states=['All interviews','Ready','Scheduled','Running','Completed','Submitted']
 const paths={
  search:'M17 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0 M15 15l6 6',

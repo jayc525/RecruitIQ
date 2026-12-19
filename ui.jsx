@@ -1,6 +1,7 @@
+import {Intake,ImportResult} from './Intake.jsx'
 import React,{useEffect,useState} from 'react'
 import {preview} from './callkaro.js'
-const states=['All interviews','Ready','Scheduled','Running','Completed']
+const states=['All interviews','Ready','Scheduled','Running','Completed','Submitted']
 const paths={
  search:'M17 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0 M15 15l6 6',
  Interviews:'M5 4h14v13H9l-4 4z M9 9h6 M9 13h3',
@@ -49,7 +50,7 @@ export default function App({initialData=null}){
  const show=id=>{error('');open(id)}
  return <div onClick={()=>expand(false)}>
  <header><nav><Brand/><div className="tabs">{['Interviews','Schedule','Review'].map(v=><button key={v} className={view===v?'active':''} onClick={()=>go(v)}><Icon i={v}/>{v}</button>)}</div>
- <div className="account"><span className="sim"><Icon i="sound"/>Simulation mode</span><button aria-label="Workspace menu" aria-expanded={menu} onClick={e=>{e.stopPropagation();expand(!menu)}}><b>{demo?'DW':user.email.slice(0,2).toUpperCase()}</b><Icon i="down"/></button>
+ <div className="account"><span className="sim"><Icon i="sound"/>{data.testNumber?'Test calling enabled':'Simulation mode'}</span><button aria-label="Workspace menu" aria-expanded={menu} onClick={e=>{e.stopPropagation();expand(!menu)}}><b>{demo?'DW':user.email.slice(0,2).toUpperCase()}</b><Icon i="down"/></button>
  {menu&&<div className="popup"><strong>{demo?'Demo workspace':user.email}</strong>{admin&&!demo&&<button onClick={()=>show('team')}>Add reviewer</button>}<button onClick={async()=>{await api('logout',{});location.reload()}}>Sign out</button></div>}</div></nav></header>
  <main>
  <div className="bar title"><div><small>{demo?'Demo workspace':'Hiring workspace'}　 /　 {view}</small><h1>{view==='Interviews'?'Voice interviews':view==='Schedule'?'Upcoming interviews':'Interview review'}</h1></div>
@@ -64,13 +65,19 @@ export default function App({initialData=null}){
  {!shown.length&&<div className="empty"><h3>{items.length?'No matching interviews':'No interviews yet'}</h3><button onClick={()=>go('Interviews')}>Show all interviews</button></div>}</section>
  <footer>{shown.length} of {items.length} interviews <span>Times shown in {Intl.DateTimeFormat().resolvedOptions().timeZone}</span></footer></main>
  {panel&&<div className="overlay" onMouseDown={e=>e.target===e.currentTarget&&show('')}><section className="drawer"><button className="close" onClick={()=>show('')}>✕</button>
- {panel==='new'?<form onSubmit={form(v=>{go('Interviews');act('interviews',v,'detail')})}><h1>New interview</h1><p>Simulation only. Use fictional candidate data.</p>
- Candidate name<input name="name" required placeholder="Priya Jain"/>Position<input name="role" required placeholder="Backend Engineer"/>Project or skills<textarea name="skills" maxLength={200} required placeholder="Redis caching in a ride booking app"/><button className="primary">Create interview →</button></form>
+ {panel==='new'?<form onSubmit={form(v=>{go('Interviews');act('interviews',v,'detail')})}><h1>New interview</h1><p>No phone call will be placed.</p>
+ {!data.phase&&<p role="alert">Restart the server with node server.js to enable résumé imports.</p>}<Intake demo={demo||!data.phase}/></form>
  :panel==='team'?<form onSubmit={form(v=>act('team',v))}><h1>Add reviewer</h1><p>Reviewers can view interviews and save notes.</p><input required type="email" name="email" placeholder="Email"/><input required minLength="8" name="password" type="password" placeholder="Password"/><button className="primary">Create reviewer</button></form>
- :c&&<><small>SIMULATED INTERVIEW</small><h1>{c.name}</h1><p>{c.role} · {c.status}</p>
- {c.transcript?<><h3>Sample review</h3><p className="demo">{c.report}</p><h3>Simulated transcript</h3>{c.transcript.map(({q,a},i)=><div key={i}><strong>{i+1}. {q}</strong><p>{a}</p></div>)}<h3>Reviewer notes</h3><form onSubmit={form(v=>change('review',v))}><textarea name="notes" defaultValue={c.notes} maxLength="3000"/><button className="primary">Save notes</button><button type="button" onClick={()=>window.print()}>Print / Save PDF</button></form></>:c.status==='Running'?<p>Simulating conversation… No call will be placed.</p>:<>
+ :c&&<><small>{c.status==='Submitted'?'CHECK CALLKARO HISTORY':c.provider?'CALLKARO · IMPORTED':'SIMULATED INTERVIEW'}</small><h1>{c.name}</h1><p>{c.role} · {c.status}</p>
+ {c.description&&<details><summary>Job requirements</summary><p>{c.description}</p></details>}
+ {c.evidence?.length>0&&<details><summary>Résumé evidence · {c.evidence.length}</summary>{c.evidence.map(t=><p key={t}>{t}</p>)}</details>}
+ {admin&&!demo&&data.phase===2&&['Ready','Submitted'].includes(c.status)&&<ImportResult c={c} act={act}/>}
+ {data.testNumber&&c.status==='Ready'&&<button onClick={()=>{if(window.confirm('Place one real CallKaro call to '+data.testNumber+'? This sends the name, role and questions and consumes credits. Confirm permission and free eligibility first.'))act('test-call/'+c.id,{confirm:data.testNumber},c.id)}}>Call verified test number</button>}
+ {c.transcript?<><h3>{c.provider?'Call review':'Sample review'}</h3><p className="demo">{c.report}</p>{admin&&!demo&&data.groq&&<button className="demo" onClick={()=>act('evaluate/'+c.id,{},c.id)}>Send transcript and role to Groq for analysis</button>}
+ {c.findings?.map((f,i)=><section key={i}><h3>AI observation {i+1}</h3><blockquote>{f.quote}</blockquote><p>{f.observation}</p><p>{f.followUp}</p></section>)}
+ <h3>{c.provider?'Imported transcript':'Simulated transcript'}</h3>{c.transcript.map(({q,a},i)=><div key={i}><strong>{i+1}. {q}</strong><p style={{whiteSpace:"pre-wrap"}}>{a}</p></div>)}<h3>Reviewer notes</h3><form onSubmit={form(v=>change('review',v))}><textarea name="notes" defaultValue={c.notes} maxLength="3000"/><button className="primary">Save notes</button><button type="button" onClick={()=>window.print()}>Print / Save PDF</button></form></>:c.status==='Submitted'?<p>Check CallKaro history before importing the result. No automatic retries.</p>:c.status==='Running'?<p>Simulating conversation… No call will be placed.</p>:<>
  {admin&&<><button className="primary" onClick={()=>change('run')}>▶　Run simulation now</button><form onSubmit={form(v=>change('schedule',{at:new Date(v.time).getTime()}))}><h3>{c.at?'Scheduled for '+date(c.at):'Schedule for later'}</h3><input type="datetime-local" name="time" required/><button className="demo">{c.at?'Reschedule':'Schedule simulation'}</button>{c.at&&<button type="button" onClick={()=>change('cancel')}>Cancel schedule</button>}</form></>}
- <h3>Interview questions</h3>{admin&&!demo&&data.groq&&c.status==='Ready'&&<button onClick={()=>act('generate',{id:c.id},c.id)}>Send role and skills to Groq to replace questions</button>}<form key={JSON.stringify(c.questions)} onSubmit={form(v=>change('edit',{questions:Object.values(v)}))}>{c.questions.map((q,i)=><textarea key={i} disabled={!admin} name={'q'+i} required defaultValue={q}/>)}{admin&&<button className="demo">Save questions</button>}</form></>}
+ <h3>Interview questions</h3>{admin&&!demo&&data.groq&&c.status==='Ready'&&<button onClick={()=>act('generate',{id:c.id},c.id)}>Send role, requirements, skills and selected résumé excerpts to Groq to replace questions</button>}<form key={JSON.stringify(c.questions)} onSubmit={form(v=>change('edit',{questions:Object.values(v)}))}>{c.questions.map((q,i)=><textarea key={i} disabled={!admin} name={'q'+i} required defaultValue={q}/>)}{admin&&<button className="demo">Save questions</button>}</form></>}
  <details><summary>CallKaro request preview · offline</summary><pre style={{whiteSpace:'pre-wrap',overflowWrap:'anywhere'}}>{JSON.stringify(preview(c),null,2)}</pre></details></>}
  <em>{err}</em></section></div>}</div>
 }

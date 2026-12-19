@@ -1,0 +1,47 @@
+services:
+  postgres:
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_DB: recruitiq
+      POSTGRES_PASSWORD: local_recruitiq
+    volumes:
+      - postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d recruitiq"]
+      interval: 4s
+      timeout: 3s
+      retries: 20
+  redis:
+    image: redis:7-alpine
+    command: redis-server --appendonly yes --maxmemory-policy noeviction
+    volumes:
+      - redis:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 4s
+      timeout: 3s
+      retries: 20
+  app:
+    build: .
+    environment:
+      DATABASE_URL: postgres://postgres:local_recruitiq@postgres:5432/recruitiq
+      REDIS_URL: redis://redis:6379
+      SEMANTIC_SEARCH: ${SEMANTIC_SEARCH:-0}
+      MODEL_CACHE_DIR: /home/node/models/cache
+      CONTAINER_MODE: '1'
+      GROQ_API_KEY: "${GROQ_API_KEY:-}"
+      GROQ_MODEL: "${GROQ_MODEL:-openai/gpt-oss-20b}"
+    volumes:
+      - models:/home/node/models
+    ports:
+      - "127.0.0.1:4174:4173"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+volumes:
+  postgres:
+  redis:
+  models:
+
